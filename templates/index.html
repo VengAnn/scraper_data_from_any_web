@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Scraper - Image & Sticker Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #666;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .button-group .btn {
+            flex: 1;
+        }
+
+        .progress-container {
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .log-container {
+            margin-top: 30px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .log-header {
+            background: #f5f5f5;
+            padding: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .log-header h3 {
+            font-size: 16px;
+            color: #333;
+        }
+
+        .log-content {
+            height: 300px;
+            overflow-y: auto;
+            padding: 15px;
+            background: #fafafa;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .status-ready {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-running {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .status-complete {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 2px solid #4caf50;
+        }
+
+        .alert-error {
+            background: #ffebee;
+            color: #c62828;
+            border: 2px solid #f44336;
+        }
+
+        @media (max-width: 768px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ Web Scraper</h1>
+            <p>Download images and stickers from any website</p>
+        </div>
+
+        <div class="content">
+            <div id="alert" class="alert"></div>
+
+            <div class="form-group">
+                <label for="url">Website URL</label>
+                <input type="text" id="url" placeholder="https://www.flaticon.com/stickers-pack/pets-92" 
+                       value="https://www.flaticon.com/stickers-pack/pets-92">
+            </div>
+
+            <div class="form-group">
+                <label for="savePath">Save Location</label>
+                <input type="text" id="savePath" placeholder="/Users/yourname/Downloads/scraped_images">
+            </div>
+
+            <div class="options-grid">
+                <div class="form-group">
+                    <label for="imgTypes">Image Extensions (comma-separated)</label>
+                    <input type="text" id="imgTypes" value="jpg,jpeg,png,gif,svg,webp">
+                </div>
+
+                <div class="form-group">
+                    <label for="minSize">Minimum File Size (bytes)</label>
+                    <input type="number" id="minSize" value="100" min="0">
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="startBtn" class="btn btn-primary">🚀 Start Scraping</button>
+                <button id="stopBtn" class="btn btn-secondary" disabled>⏹️ Stop</button>
+                <button id="clearBtn" class="btn btn-secondary">🗑️ Clear Log</button>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Processing...</div>
+            </div>
+
+            <div id="statusBadge" class="status-badge status-ready">Ready</div>
+
+            <div class="log-container">
+                <div class="log-header">
+                    <h3>📋 Activity Log</h3>
+                </div>
+                <div class="log-content" id="logContent">
+                    <div class="log-entry">Ready to scrape. Enter a URL and click "Start Scraping".</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const logContent = document.getElementById('logContent');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const statusBadge = document.getElementById('statusBadge');
+        const alertDiv = document.getElementById('alert');
+
+        let statusInterval = null;
+
+        function showAlert(message, type = 'success') {
+            alertDiv.textContent = message;
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.style.display = 'block';
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function addLog(message) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = message;
+            logContent.appendChild(entry);
+            logContent.scrollTop = logContent.scrollHeight;
+        }
+
+        function updateStatus() {
+            fetch('/status')
+                .then(res => res.json())
+                .then(data => {
+                    // Update logs
+                    if (data.logs && data.logs.length > 0) {
+                        logContent.innerHTML = '';
+                        data.logs.forEach(log => addLog(log));
+                    }
+
+                    // Update progress
+                    if (data.total > 0) {
+                        const percent = Math.round((data.progress / data.total) * 100);
+                        progressFill.style.width = percent + '%';
+                        progressText.textContent = `Downloaded ${data.downloaded} of ${data.total} images (${percent}%)`;
+                    }
+
+                    // Update status badge
+                    if (data.is_running) {
+                        statusBadge.textContent = 'Scraping...';
+                        statusBadge.className = 'status-badge status-running';
+                        progressContainer.style.display = 'block';
+                    } else if (data.downloaded > 0) {
+                        statusBadge.textContent = `Completed - ${data.downloaded} images downloaded`;
+                        statusBadge.className = 'status-badge status-complete';
+                    } else {
+                        statusBadge.textContent = 'Ready';
+                        statusBadge.className = 'status-badge status-ready';
+                    }
+                });
+        }
+
+        startBtn.addEventListener('click', async () => {
+            const url = document.getElementById('url').value.trim();
+            const savePath = document.getElementById('savePath').value.trim();
+            const imgTypes = document.getElementById('imgTypes').value.trim();
+            const minSize = document.getElementById('minSize').value;
+
+            if (!url) {
+                showAlert('Please enter a URL', 'error');
+                return;
+            }
+
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            progressContainer.style.display = 'block';
+            progressFill.style.width = '0%';
+
+            try {
+                const response = await fetch('/scrape', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        save_path: savePath,
+                        img_types: imgTypes,
+                        min_size: minSize
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message, 'success');
+                } else {
+                    showAlert(data.error || 'An error occurred', 'error');
+                }
+            } catch (error) {
+                showAlert('Network error: ' + error.message, 'error');
+            } finally {
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                if (statusInterval) {
+                    clearInterval(statusInterval);
+                }
+            }
+
+            // Start polling for status
+            statusInterval = setInterval(updateStatus, 500);
+        });
+
+        stopBtn.addEventListener('click', async () => {
+            await fetch('/stop', { method: 'POST' });
+            stopBtn.disabled = true;
+            if (statusInterval) {
+                clearInterval(statusInterval);
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            logContent.innerHTML = '<div class="log-entry">Log cleared.</div>';
+        });
+
+        // Initial status check
+        updateStatus();
+    </script>
+</body>
+</html>
